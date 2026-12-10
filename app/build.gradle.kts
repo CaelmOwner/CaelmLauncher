@@ -52,5 +52,3 @@ tasks.configureEach {
         enabled = false
     }
 }
-
-}
