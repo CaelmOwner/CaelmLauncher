@@ -2,8 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:icon="@drawable/ic_caelm_foreground"
-        android:roundIcon="@drawable/ic_caelm_foreground"
+        android:icon="@drawable/ic_caelm_foreground">
         <activity
             android:name=".MainActivity"
             android:exported="true"
