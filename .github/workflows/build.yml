@@ -30,51 +30,9 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk
           CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: aarch64-linux-android26-clang
         run: |
-          if [ ! -f "rust/Cargo.toml" ]; then
-            mkdir -p rust/src
-            cat << 'EOF' > rust/Cargo.toml
-[package]
-name = "caelm_core"
-version = "0.1.0"
-edition = "2021"
-
-[lib]
-crate-type = ["cdylib"]
-
-[dependencies]
-jni = "0.21.1"
-EOF
-            cat << 'EOF' > rust/src/lib.rs
-use jni::objects::{JClass, JString};
-use jni::sys::jstring;
-use jni::JNIEnv;
-use std::fs;
-use std::path::Path;
-
-#[no_mangle]
-pub extern "system" fn Java_com_caelm_launcher_MainActivity_triggerLaunch263(
-    mut env: JNIEnv,
-    _class: JClass,
-    instance_dir: JString,
-) -> jstring {
-    let dir_str: String = env
-        .get_string(&instance_dir)
-        .map(|s| s.into())
-        .unwrap_or_default();
-
-    let path = Path::new(&dir_str);
-    if !path.exists() {
-        let _ = fs::create_dir_all(path);
-    }
-
-    let msg = format!("Rust 26.3 siap di: {}", dir_str);
-    env.new_string(msg)
-        .expect("Gagal membuat string JNI")
-        .into_raw()
-}
-EOF
-          fi
-
+          mkdir -p rust/src
+          printf '[package]\nname = "caelm_core"\nversion = "0.1.0"\nedition = "2021"\n\n[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\njni = "0.21.1"\n' > rust/Cargo.toml
+          printf 'use jni::objects::{JClass, JString};\nuse jni::sys::jstring;\nuse jni::JNIEnv;\nuse std::fs;\nuse std::path::Path;\n\n#[no_mangle]\npub extern "system" fn Java_com_caelm_launcher_MainActivity_triggerLaunch263(\n    mut env: JNIEnv,\n    _class: JClass,\n    instance_dir: JString,\n) -> jstring {\n    let dir_str: String = env.get_string(&instance_dir).map(|s| s.into()).unwrap_or_default();\n    let path = Path::new(&dir_str);\n    if !path.exists() {\n        let _ = fs::create_dir_all(path);\n    }\n    let msg = format!("Rust 26.3 siap di: {}", dir_str);\n    env.new_string(msg).expect("Gagal membuat string JNI").into_raw()\n}\n' > rust/src/lib.rs
           NDK_BIN=$(find "$ANDROID_NDK_HOME" -maxdepth 4 -type d -path "*/toolchains/llvm/prebuilt/linux-x86_64/bin" | head -n 1)
           export PATH="$NDK_BIN:$PATH"
           cargo build --release --manifest-path rust/Cargo.toml --target aarch64-linux-android
