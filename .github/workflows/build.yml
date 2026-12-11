@@ -26,15 +26,26 @@ jobs:
           targets: aarch64-linux-android
 
       - name: Build Rust library for arm64-v8a
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: aarch64-linux-android26-clang
         run: |
           mkdir -p rust/src
           printf '[package]\nname = "caelm_core"\nversion = "0.1.0"\nedition = "2021"\n\n[lib]\ncrate-type = ["cdylib"]\n\n[dependencies]\njni = "0.21.1"\n' > rust/Cargo.toml
           printf 'use jni::objects::{JClass, JString};\nuse jni::sys::jstring;\nuse jni::JNIEnv;\nuse std::fs;\nuse std::path::Path;\n\n#[no_mangle]\npub extern "system" fn Java_com_caelm_launcher_MainActivity_triggerLaunch263(\n    mut env: JNIEnv,\n    _class: JClass,\n    instance_dir: JString,\n) -> jstring {\n    let dir_str: String = env.get_string(&instance_dir).map(|s| s.into()).unwrap_or_default();\n    let path = Path::new(&dir_str);\n    if !path.exists() {\n        let _ = fs::create_dir_all(path);\n    }\n    let msg = format!("Rust 26.3 siap di: {}", dir_str);\n    env.new_string(msg).expect("Gagal membuat string JNI").into_raw()\n}\n' > rust/src/lib.rs
-          NDK_BIN=$(find "$ANDROID_NDK_HOME" -maxdepth 4 -type d -path "*/toolchains/llvm/prebuilt/linux-x86_64/bin" | head -n 1)
+
+          NDK_BIN=$(find "${ANDROID_NDK_HOME:-${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk}" -maxdepth 4 -type d -path "*/toolchains/llvm/prebuilt/linux-x86_64/bin" 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$NDK_BIN" ]; then
+            echo "NDK LLVM bin not found, installing NDK..."
+            sdkmanager --install "ndk;26.3.11579264"
+            NDK_BIN=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk" -maxdepth 4 -type d -path "*/toolchains/llvm/prebuilt/linux-x86_64/bin" 2>/dev/null | sort -V | tail -n 1)
+          fi
+
           export PATH="$NDK_BIN:$PATH"
+          LINKER_PATH="$NDK_BIN/aarch64-linux-android26-clang"
+          if [ ! -f "$LINKER_PATH" ]; then
+            LINKER_PATH=$(find "$NDK_BIN" -name "aarch64-linux-android*-clang" | sort -V | tail -n 1)
+          fi
+
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LINKER_PATH"
+          echo "Using linker: $CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
           cargo build --release --manifest-path rust/Cargo.toml --target aarch64-linux-android
 
       - name: Copy compiled .so to jniLibs
