@@ -20,22 +20,38 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Check Android SDK & Gradle
+      - name: Setup Android SDK path
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-}"
-          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "sdk.dir=$SDK_DIR" > local.properties
 
-      - name: Build Debug APK (with gradlew or fallback)
+      - name: Bootstrap Gradle Wrapper (if missing)
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace --no-daemon
-          else
-            echo "gradlew belum ada di repo. Buat gradlew + gradle-wrapper.jar dulu."
-            exit 1
+          mkdir -p gradle/wrapper
+          if [ ! -f gradle/wrapper/gradle-wrapper.properties ]; then
+            cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.5-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
           fi
+
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar
+          fi
+
+          if [ ! -f gradlew ]; then
+            curl -fsSL -o gradlew \
+              https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradlew
+          fi
+
+          chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
