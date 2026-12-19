@@ -18,21 +18,27 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: 'gradle'
 
-      - name: Prepare Gradle Wrapper & SDK path
+      - name: Check Android SDK & Gradle
         run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
+          ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms" || true
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "sdk.dir=$SDK_DIR" > local.properties
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.5 --distribution-type bin
-          fi
-          chmod +x ./gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace --no-daemon
+      - name: Build Debug APK (with gradlew or fallback)
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace --no-daemon
+          else
+            echo "gradlew belum ada di repo. Buat gradlew + gradle-wrapper.jar dulu."
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CaelmLauncher-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/*.apk
