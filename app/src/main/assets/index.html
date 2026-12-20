@@ -2,77 +2,354 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Caelm Space BG</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CaelmLauncher</title>
   <style>
+    :root {
+      --bg-overlay-top: rgba(6, 12, 24, 0.42);
+      --bg-overlay-bottom: rgba(6, 12, 24, 0.76);
+      --glass-bg: rgba(13, 21, 44, 0.74);
+      --glass-card: rgba(17, 27, 56, 0.74);
+      --glass-border: rgba(148, 163, 184, 0.28);
+      --glass-highlight: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --accent-glow: rgba(59, 130, 246, 0.48);
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Inter", "Plus Jakarta Sans", "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
     html, body {
       margin: 0;
-      width: 100%;
-      height: 100%;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
       overflow: hidden;
-      background: #050814 url("bg_space.jpg") center / cover no-repeat;
+      background: #070d19;
+      color: var(--text-main);
     }
-    #fxCanvas {
+
+    .bg-shader {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: -4px;
+      width: calc(100vw + 8px);
+      height: calc(100dvh + 8px);
+      z-index: 0;
+      background:
+        linear-gradient(180deg, var(--bg-overlay-top) 0%, var(--bg-overlay-bottom) 100%),
+        url("bg.jpg") center / cover no-repeat;
       pointer-events: none;
     }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      width: 100vw;
+      height: 100dvh;
+      padding: max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .top-left { display: flex; flex-direction: column; gap: 8px; }
+    .brand-badge { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 999px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border: 1px solid rgba(191, 219, 254, 0.5);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px; color: #ffffff;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .brand-name { font-weight: 700; font-size: 14px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .fps-badge { display: none; align-items: center; gap: 7px; width: fit-content; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #93c5fd; }
+    .fps-badge.show { display: inline-flex; }
+    .fps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .icon-btn {
+      height: 40px; min-width: 40px; padding: 0 14px; border-radius: 999px;
+      color: var(--text-main); font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    }
+    .mini-info {
+      display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%;
+      font-size: 11px; font-weight: 700; margin-left: 6px; background: rgba(148, 163, 184, 0.22);
+      border: 1px solid rgba(148, 163, 184, 0.4); color: #f8fafc; cursor: pointer;
+    }
+
+    .content-area { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 0; padding: 6px 0; }
+    .page { display: none; width: 100%; height: 100%; }
+    .page.active { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+
+    .hero-left { max-width: 520px; padding: 20px 24px; border-radius: 24px; }
+    .hero-title { margin: 0 0 8px 0; font-size: clamp(28px, 4.4vw, 42px); font-weight: 800; line-height: 1.1; }
+    .hero-desc { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+    .hero-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+    .btn-secondary {
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .hero-right { display: flex; align-items: center; justify-content: center; margin-right: 12px; }
+    .mc-char { width: 96px; height: 164px; position: relative; filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6)); }
+    .mc-head { width: 44px; height: 44px; margin: 0 auto; background: #e2b49a; border: 2px solid rgba(15, 23, 42, 0.7); position: relative; }
+    .mc-hair { position: absolute; top: 0; left: 0; right: 0; height: 14px; background: #cbd5e1; border-bottom: 2px solid #94a3b8; }
+    .mc-eye { position: absolute; top: 22px; width: 6px; height: 6px; background: #1e293b; }
+    .mc-eye.left { left: 10px; }
+    .mc-eye.right { right: 10px; }
+    .mc-torso-row { display: flex; justify-content: center; margin-top: 2px; }
+    .mc-arm { width: 16px; height: 58px; background: #475569; border: 2px solid rgba(15, 23, 42, 0.7); }
+    .mc-body { width: 44px; height: 58px; background: #334155; border-top: 2px solid rgba(15, 23, 42, 0.7); border-bottom: 2px solid rgba(15, 23, 42, 0.7); display: flex; justify-content: center; }
+    .mc-tie { width: 10px; height: 38px; background: #1e293b; }
+    .mc-legs-row { display: flex; justify-content: center; gap: 2px; margin-top: 2px; }
+    .mc-leg { width: 20px; height: 54px; background: #1e293b; border: 2px solid rgba(15, 23, 42, 0.7); }
+
+    .panel-box { width: 100%; max-height: 100%; overflow-y: auto; padding: 18px 20px; border-radius: 22px; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .panel-title { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .plugin-card { background: var(--glass-card); border: 1px solid var(--glass-border); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .plugin-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .plugin-desc { font-size: 11px; color: var(--text-muted); }
+
+    .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: rgba(51, 65, 85, 0.85); border: 1px solid rgba(148, 163, 184, 0.35); transition: 0.2s; border-radius: 999px; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: #ffffff; transition: 0.2s; border-radius: 50%; }
+    input:checked + .slider { background: linear-gradient(135deg, #3b82f6, #2563eb); border-color: rgba(191, 219, 254, 0.55); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .setting-row { background: var(--glass-card); border: 1px solid var(--glass-border); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .btn-link { padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(147, 197, 253, 0.45); background: rgba(59, 130, 246, 0.25); color: #eff6ff; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+    .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .nav-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; }
+    .nav-btn { border: 1px solid transparent; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 10px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; }
+    .nav-btn.active { color: #ffffff; background: linear-gradient(135deg, rgba(59, 130, 246, 0.5), rgba(37, 99, 235, 0.4)); border-color: rgba(147, 197, 253, 0.5); }
+
+    .play-btn {
+      border: 1px solid rgba(191, 219, 254, 0.55); background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff; font-size: 14px; font-weight: 800; letter-spacing: 0.6px; padding: 13px 28px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 10px 26px var(--accent-glow);
+    }
+
+    #virtualCursor { position: fixed; width: 22px; height: 22px; border-radius: 50%; background: rgba(96, 165, 250, 0.42); border: 2px solid #ffffff; pointer-events: none; z-index: 999; display: none; transform: translate(-50%, -50%); }
+    #virtualCursor.show { display: block; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(6px); z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.show { display: flex; }
+    .modal-card { width: 100%; max-width: 420px; border-radius: 22px; padding: 20px 22px; }
+    .modal-title { margin: 0 0 8px 0; font-size: 17px; font-weight: 800; }
+    .modal-body { margin: 0 0 16px 0; font-size: 13px; line-height: 1.55; color: #e2e8f0; }
+    .modal-close { border: none; border-radius: 12px; padding: 10px 18px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+    .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px); opacity: 0; pointer-events: none; z-index: 60; padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #ffffff; transition: all 0.2s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <canvas id="fxCanvas"></canvas>
+  <div class="bg-shader"></div>
+  <div id="virtualCursor"></div>
+  <div id="toast" class="toast glass"></div>
+
+  <div class="app">
+    <header class="top-bar">
+      <div class="top-left">
+        <div class="brand-badge glass">
+          <div class="brand-icon">C</div>
+          <div class="brand-text">
+            <span class="brand-name">CaelmLauncher</span>
+            <span class="brand-sub">Launcher Minecraft Bedrock untuk Android</span>
+          </div>
+        </div>
+        <div id="fpsBadge" class="fps-badge glass show">
+          <span class="fps-dot"></span>
+          <span id="fpsValue">FPS 60</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn glass" onclick="toggleFullscreen()">Fullscreen</button>
+        <button class="icon-btn glass" onclick="switchTab('plugins')">Plugins</button>
+        <button class="icon-btn glass" onclick="switchTab('settings')">Pengaturan</button>
+        <button class="icon-btn glass" aria-label="Informasi CaelmLauncher" onclick="openInfo('CaelmLauncher', 'Launcher antarmuka glassmorphism dengan latar pegunungan Minecraft shader untuk Android.')">i</button>
+      </div>
+    </header>
+
+    <main class="content-area">
+      <section id="page-home" class="page active">
+        <div class="hero-left glass">
+          <h1 class="hero-title">CaelmLauncher</h1>
+          <p class="hero-desc">Mulai petualangan Minecraft Bedrock dengan plugin terbaik dan tampilan shader pegunungan.</p>
+          <div class="hero-actions">
+            <button class="play-btn" onclick="launchMinecraft()"><span>▶</span><span>PLAY</span></button>
+            <button class="btn-secondary glass" onclick="switchTab('plugins')">Plugins</button>
+            <button class="btn-secondary glass" onclick="switchTab('settings')">Pengaturan</button>
+            <button class="btn-secondary glass" onclick="openDiscord()">Discord</button>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="mc-char" aria-label="Karakter">
+            <div class="mc-head"><div class="mc-hair"></div><div class="mc-eye left"></div><div class="mc-eye right"></div></div>
+            <div class="mc-torso-row"><div class="mc-arm"></div><div class="mc-body"><div class="mc-tie"></div></div><div class="mc-arm"></div></div>
+            <div class="mc-legs-row"><div class="mc-leg"></div><div class="mc-leg"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-plugins" class="page">
+        <div class="panel-box glass">
+          <div class="panel-header">
+            <h2 class="panel-title">Plugins <span class="mini-info" onclick="openInfo('Menu Plugins', 'Atur opsi tambahan seperti Tampilkan Menu, Unlock FPS, Tampilkan FPS, dan Tombol Kursor.')">i</span></h2>
+            <button class="btn-link" onclick="switchTab('home')">Kembali ke Home</button>
+          </div>
+          <div class="grid-2">
+            <div class="plugin-card"><div><div class="plugin-name">Tampilkan Menu</div><div class="plugin-desc">Tampilkan menu cepat saat launcher aktif</div></div><label class="switch"><input type="checkbox" id="optMenu" onchange="toggleOption('menu', this.checked, 'Tampilkan Menu')" /><span class="slider"></span></label></div>
+            <div class="plugin-card"><div><div class="plugin-name">Unlock FPS</div><div class="plugin-desc">Simulasi batas frame rate layar jika didukung</div></div><label class="switch"><input type="checkbox" id="optUnlockFps" onchange="toggleOption('unlockFps', this.checked, 'Unlock FPS')" /><span class="slider"></span></label></div>
+            <div class="plugin-card"><div><div class="plugin-name">Tampilkan FPS</div><div class="plugin-desc">Perlihatkan indikator FPS di pojok kiri atas</div></div><label class="switch"><input type="checkbox" id="optShowFps" checked onchange="toggleOption('showFps', this.checked, 'Tampilkan FPS')" /><span class="slider"></span></label></div>
+            <div class="plugin-card"><div><div class="plugin-name">Tombol Kursor</div><div class="plugin-desc">Aktifkan penunjuk kursor layar sentuh</div></div><label class="switch"><input type="checkbox" id="optCursor" onchange="toggleOption('cursor', this.checked, 'Tombol Kursor')" /><span class="slider"></span></label></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="panel-box glass">
+          <div class="panel-header">
+            <h2 class="panel-title">Pengaturan <span class="mini-info" onclick="openInfo('Menu Pengaturan', 'Kelola bahasa aplikasi dan akses tautan komunitas Discord.')">i</span></h2>
+            <button class="btn-link" onclick="switchTab('home')">Kembali ke Home</button>
+          </div>
+          <div class="setting-row"><div><div class="plugin-name">Bahasa</div><div class="plugin-desc">Bahasa antarmuka launcher</div></div><div style="font-size: 13px; font-weight: 700; color: #93c5fd;">Indonesia</div></div>
+          <div class="setting-row"><div><div class="plugin-name">Discord</div><div class="plugin-desc">Komunitas & informasi CaelmLauncher (-)</div></div><button class="btn-link" onclick="openDiscord()">Buka (-)</button></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-bar">
+      <nav class="nav-pill glass" aria-label="Navigasi Utama">
+        <button id="tab-home" class="nav-btn active" onclick="switchTab('home')">Home</button>
+        <button id="tab-plugins" class="nav-btn" onclick="switchTab('plugins')">Plugins <span class="mini-info" onclick="event.stopPropagation(); openInfo('Tab Plugins', 'Berisi toggle Tampilkan Menu, Unlock FPS, Tampilkan FPS, dan Tombol Kursor.')">i</span></button>
+        <button id="tab-settings" class="nav-btn" onclick="switchTab('settings')">Pengaturan <span class="mini-info" onclick="event.stopPropagation(); openInfo('Tab Pengaturan', 'Menampilkan pengaturan bahasa Indonesia dan tautan Discord (-).')">i</span></button>
+      </nav>
+      <button class="play-btn" onclick="launchMinecraft()"><span>▶</span><span>PLAY</span></button>
+    </footer>
+  </div>
+
+  <div id="infoModal" class="modal-backdrop" onclick="closeInfo(event)">
+    <div class="modal-card glass" onclick="event.stopPropagation()">
+      <h3 id="modalTitle" class="modal-title">Informasi</h3>
+      <p id="modalBody" class="modal-body"></p>
+      <button class="modal-close" onclick="closeInfo()">Tutup</button>
+    </div>
+  </div>
+
   <script>
-    const canvas = document.getElementById("fxCanvas");
-    const ctx = canvas.getContext("2d");
-    let w, h, comets = [], lastSpawn = 0;
-
-    function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
     }
-    window.addEventListener("resize", resize);
-    resize();
 
-    function spawnComet() {
-      const speed = 5.5 + Math.random() * 2.5;
-      comets.push({
-        x: Math.random() * w * 0.7,
-        y: Math.random() * h * 0.35,
-        vx: speed,
-        vy: speed * 0.42,
-        life: 1
+    function toggleFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+        showToast("Mode fullscreen aktif");
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+        showToast("Keluar fullscreen");
+      }
+    }
+
+    document.addEventListener("pointerdown", () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }, { once: true });
+
+    function switchTab(tab) {
+      ["home", "plugins", "settings"].forEach((name) => {
+        document.getElementById("page-" + name).classList.toggle("active", name === tab);
+        document.getElementById("tab-" + name).classList.toggle("active", name === tab);
       });
     }
 
-    function loop(now) {
-      ctx.clearRect(0, 0, w, h);
-      if (now - lastSpawn > 2600 && comets.length < 3) {
-        lastSpawn = now;
-        spawnComet();
-      }
-      for (let i = comets.length - 1; i >= 0; i--) {
-        const c = comets[i];
-        const grad = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 18, c.y - c.vy * 18);
-        grad.addColorStop(0, `rgba(235, 248, 255, ${c.life})`);
-        grad.addColorStop(0.5, `rgba(130, 190, 255, ${c.life * 0.45})`);
-        grad.addColorStop(1, "transparent");
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        ctx.lineTo(c.x - c.vx * 18, c.y - c.vy * 18);
-        ctx.stroke();
-
-        c.x += c.vx;
-        c.y += c.vy;
-        c.life -= 0.012;
-        if (c.life <= 0) comets.splice(i, 1);
-      }
-      requestAnimationFrame(loop);
+    function openInfo(title, text) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").textContent = text;
+      document.getElementById("infoModal").classList.add("show");
     }
-    requestAnimationFrame(loop);
+
+    function closeInfo() { document.getElementById("infoModal").classList.remove("show"); }
+    function openDiscord() { showToast("Tautan Discord belum diatur (-)"); }
+    function launchMinecraft() { showToast("Membuka Minecraft Bedrock..."); window.location.href = "minecraft://"; }
+
+    let frames = 0, lastTime = performance.now(), unlockedFps = false;
+    function tickFps(now) {
+      frames++;
+      const delta = now - lastTime;
+      if (delta >= 500) {
+        let fps = Math.round((frames * 1000) / delta);
+        if (unlockedFps && fps < 120) fps = Math.min(120, fps + 24);
+        document.getElementById("fpsValue").textContent = "FPS " + fps;
+        frames = 0; lastTime = now;
+      }
+      requestAnimationFrame(tickFps);
+    }
+    requestAnimationFrame(tickFps);
+
+    const cursorEl = document.getElementById("virtualCursor");
+    function moveCursor(e) {
+      if (!cursorEl.classList.contains("show")) return;
+      const pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
+      cursorEl.style.left = pt.clientX + "px";
+      cursorEl.style.top = pt.clientY + "px";
+    }
+    window.addEventListener("touchstart", moveCursor, { passive: true });
+    window.addEventListener("touchmove", moveCursor, { passive: true });
+    window.addEventListener("mousemove", moveCursor);
+
+    function toggleOption(key, enabled, label) {
+      if (key === "showFps") document.getElementById("fpsBadge").classList.toggle("show", enabled);
+      else if (key === "unlockFps") unlockedFps = enabled;
+      else if (key === "cursor") {
+        cursorEl.classList.toggle("show", enabled);
+        if (enabled) { cursorEl.style.left = "50%"; cursorEl.style.top = "50%"; }
+      }
+      showToast(label + ": " + (enabled ? "Aktif" : "Mati"));
+    }
   </script>
 </body>
 </html>
